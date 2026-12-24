@@ -11,8 +11,8 @@ export const FOV = 24;
 export const RING = { rx: 720, rxSmall: 520, rz: 1190, base: -266 };
 const TAN = Math.tan(FOV / 2 * Math.PI / 180);
 
-/** Phones, and tablets held upright. */
-export const isSmall = (w: number, h: number) => w < 820 || (h > w && w <= 1024);
+/** Phones and tablets held upright. The opening, the nav and the ring have a taller layout there (same rule as in the CSS). */
+export const isSmall = (w: number, h: number) => (h >= w ? w <= 1024 : w < 560);
 /** The nav's own unit: its px per mockup px. */
 export const navUnit = (w: number, h: number) => (isSmall(w, h) ? Math.min(w / 600, 1) : Math.min(w / 1440, 1.25));
 

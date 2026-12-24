@@ -8,9 +8,10 @@ const FPS = 25, WIDEST = 1600;
 
 export class FilmFrames {
   readonly frames: Blob[] = []; total = 0; ready = 0; failed = false;
-  private began = 0; private listeners = new Set<(index: number) => void>();
+  private began = 0; private listeners = new Set<(index: number) => void>(); private url: string;
 
-  constructor(private url: string) {
+  constructor(url: string) {
+    this.url = url;
     this.decode().catch(() => this.capture()).catch(() => { this.failed = true; this.listeners.forEach(fn => fn(-1)); });
   }
   subscribe(fn: (index: number) => void) { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; }

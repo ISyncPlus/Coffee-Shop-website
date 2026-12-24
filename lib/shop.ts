@@ -17,6 +17,8 @@ export const shop = {
   name: 'First Rain',
   logo: ['FIRST', 'RAIN'],                 // two short words: the logo, also printed on every bag
   headline: ['THEN IT', 'POURS.'],         // the big opening line, 8 letters a line at most
+  bigWord: 'CREMA',                        // the big outlined word over the film, capitals only
+  loader: { title: ['First,', 'rain.'], hints: ['Hold on to your umbrella.', 'Nice umbrella.', 'Nearly pouring.'] },   // only seen on slow connections
   tags: ['ROASTED ON TUESDAYS', 'GROWN IN AFRICA', 'TIGER NUT MILK', 'NO SYRUPS'],   // the four bars that fly out of the crema
 
   /* ---- Where you are ---- */

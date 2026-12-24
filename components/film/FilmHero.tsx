@@ -58,7 +58,7 @@ export function FilmHero() {
     <section className={styles.film} data-flat={flat || undefined} aria-label="Welcome">
       <div ref={box} className={styles.stage}>
         <canvas ref={canvas} className={styles.canvas} aria-hidden="true"/>
-        <div ref={outline} className={styles.outline} aria-hidden="true">CREMA</div>
+        <div ref={outline} className={styles.outline} aria-hidden="true">{shop.bigWord}</div>
         <div ref={headline} className={styles.headline}>
           <h1><span className="sr">{shop.name} Coffee, {shop.area}, {shop.city}. </span>{shop.headline.map(line => <span key={line} className={styles.line} data-rise>{line}</span>)}</h1>
           <div data-rise><Spec/></div>

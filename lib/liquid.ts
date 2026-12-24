@@ -10,9 +10,10 @@ export class Liquid {
   private g: CanvasRenderingContext2D; private w = 0; private h = 0; private raf = 0; private phase = .6;
   private y = new Float32Array(POINTS); private v = new Float32Array(POINTS);
   private bubbles: number[][]; private veins: number[][];
+  private canvas: HTMLCanvasElement; private still: boolean;
 
-  constructor(private canvas: HTMLCanvasElement, private still = false) {
-    this.g = canvas.getContext('2d')!;
+  constructor(canvas: HTMLCanvasElement, still = false) {
+    this.canvas = canvas; this.still = still; this.g = canvas.getContext('2d')!;
     const r = seeded(5);
     this.bubbles = Array.from({ length: 120 }, () => [r(), r(), r()]); this.veins = Array.from({ length: 26 }, () => [r(), r(), r(), r()]);
   }

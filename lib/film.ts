@@ -3,6 +3,7 @@
    While the stream is falling, the top of the frame is also copied to a layer above the nav. */
 import type { FilmFrames } from './film-frames';
 import { clamp, easeInOut, lerp, seg, smooth } from './motion.ts';
+import { isSmall } from './frame.ts';
 import { INTRO_END, REEL_START, filmSecond } from './reel.ts';
 
 const FPS = 25, LINEN = [.949, .925, .894] as const;
@@ -12,10 +13,11 @@ type Box = [x: number, y: number, w: number, h: number];
 type Picture = { texture: WebGLTexture; w: number; h: number };
 
 const VERTEX = 'attribute vec2 p;attribute vec2 uv;varying vec2 v;void main(){v=uv;gl_Position=vec4(p,0.,1.);}';
-// alpha from how far green rises above red and blue; the clamp pulls spilled green down so blurred edges stay brown, not olive
+// see-through where green rises above red and blue. Green that has spilled on to the edges is taken out, and the page
+// shows through by the same amount, so they stay soft instead of turning into dark lines
 const FRAGMENT = `precision mediump float;varying vec2 v;uniform sampler2D now,next;uniform float blend;void main(){
-  vec3 c=mix(texture2D(now,v).rgb,texture2D(next,v).rgb,blend);float m=max(c.r,c.b);float a=1.-smoothstep(.06,.32,c.g-m);
-  c.g=min(c.g,min(m*.96,(c.r+c.b)*.5+.05));gl_FragColor=vec4(c*a,a);}`;
+  vec3 c=mix(texture2D(now,v).rgb,texture2D(next,v).rgb,blend);float m=max(c.r,c.b),a=1.-smoothstep(.10,.42,c.g-m);
+  float g=min(c.g,min(m*.96,(c.r+c.b)*.5+.05)),spill=min(1.,(c.g-g)*1.3);gl_FragColor=vec4(vec3(c.r,g,c.b)*a,a*(1.-spill));}`;
 
 function createKeyer(canvas: HTMLCanvasElement, stream: HTMLCanvasElement) {
   const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false }), top = stream.getContext('2d');
@@ -61,7 +63,7 @@ export type Film = ReturnType<typeof createFilm>;
 export function createFilm(canvas: HTMLCanvasElement, stream: HTMLCanvasElement, frames: FilmFrames | null, stillUrl: string) {
   const keyer = createKeyer(canvas, stream); if (!keyer) return null;
   const onCard = new Map<number, Picture>(), decoding = new Set<number>();   // the frames used most recently stay on the graphics card
-  let still: Picture | null = null, stopped = false, raf = 0, intro = 0, introStarted = false, reel = REEL_START, diving = false, at = 0, heading = 1;
+  let still: Picture | null = null, stopped = false, small = false, raf = 0, intro = 0, introStarted = false, reel = REEL_START, diving = false, at = 0, heading = 1;
   let rest = 0, resting = 0, nudge = 0;   // once the scroll stops, the picture eases on to the nearest whole frame, so it is never left as a blend of two
   /** How far the vortex is from the middle of the stage, as a share of its width. The tags follow it. */
   let shift = 0;
@@ -70,10 +72,10 @@ export function createFilm(canvas: HTMLCanvasElement, stream: HTMLCanvasElement,
   picture.onload = () => { if (stopped) return; still = keyer.upload(picture, picture.naturalWidth, picture.naturalHeight); draw(); };
   const late = setTimeout(() => { if (!frames?.ready) picture.src = stillUrl; }, frames ? 2500 : 0);   // only fetched if the film isn't coming, or is slow
 
-  // cover the stage. On upright screens the framing slides from the cup to the vortex as the camera pushes in
+  // cover the stage. On phones the stream falls to the right of the headline, then the framing slides over to the vortex as the camera pushes in
   function place(sw: number, sh: number, second: number): Box {
     const cw = canvas.width, ch = canvas.height, s = Math.max(cw / sw, ch / sh), w = sw * s, h = sh * s, upright = cw < ch * .9;
-    const focus = lerp(.345, .5, smooth(clamp(second - 1.1)));
+    const focus = lerp(small ? .345 - .28 * cw / w : .345, .5, smooth(seg(second, INTRO_END, 2.1)));
     const x = upright ? clamp(cw * .5 - w * focus, cw - w, 0) : (cw - w) / 2, y = upright ? clamp(ch * .62 - h * .5, ch - h, 0) : (ch - h) / 2;
     shift = (x + w * .5 - cw / 2) / cw;
     return [x, y, w, h];
@@ -97,7 +99,7 @@ export function createFilm(canvas: HTMLCanvasElement, stream: HTMLCanvasElement,
 
   function draw() {
     if (stopped || !canvas.width) return;
-    const second = filmSecond(reel, intro), streamOpacity = diving ? 0 : 1 - smooth(seg(second, 1.6, 1.85));
+    const second = filmSecond(reel, intro), streamOpacity = diving || small ? 0 : 1 - smooth(seg(second, 1.6, 1.85));
     if (!frames?.ready) { if (still) keyer!.paint(still, still, 0, place(still.w, still.h, 0), streamOpacity); return; }
     const x = clamp(second * FPS + nudge, 0, frames.total - 1), i = Math.floor(x + 1e-4); at = x;
     const now = get(nearest(i)), next = get(nearest(Math.min(frames.total - 1, i + 1))), shown = now ?? next ?? closest(x);
@@ -114,7 +116,7 @@ export function createFilm(canvas: HTMLCanvasElement, stream: HTMLCanvasElement,
   return {
     get shift() { return shift; },
     size(w: number, h: number, navHeight: number, sharp: number) {
-      const band = Math.ceil(navHeight + 6);
+      const band = Math.ceil(navHeight + 6); small = isSmall(w, h);
       canvas.width = Math.round(w * sharp); canvas.height = Math.round(h * sharp);
       stream.width = canvas.width; stream.height = Math.round(band * sharp); stream.style.width = `${w}px`; stream.style.height = `${band}px`;
       draw();

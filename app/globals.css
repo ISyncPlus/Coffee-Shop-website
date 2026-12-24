@@ -4,6 +4,8 @@
 @font-face{font-family:"Manrope";src:url("/fonts/Manrope-Variable.woff2") format("woff2");font-weight:400 800;font-display:swap}
 /* Manrope has no naira sign, so this one was drawn from its own N */
 @font-face{font-family:"Manrope";src:url("/fonts/Manrope-Naira.woff2") format("woff2");font-weight:400 800;font-display:swap;unicode-range:U+20A6}
+/* capitals only, for the outlined word: the letters of the normal file are built from overlapping pieces, which would show */
+@font-face{font-family:"Manrope Outline";src:url("/fonts/Manrope-Outline.woff2") format("woff2");font-weight:500;font-display:swap}
 @font-face{font-family:"Anton";src:url("/fonts/Anton-400.woff2") format("woff2");font-weight:400;font-display:swap}
 
 :root{
@@ -34,5 +36,5 @@ h2{font-family:var(--display);font-weight:800;text-transform:uppercase;font-size
 .btn.line{background:none;color:var(--mocha)}
 .btn:hover{box-shadow:0 0 0 5px rgba(201,162,126,.32)}
 
-@media (max-width:819px),(orientation:portrait) and (max-width:1024px){:root{--n:min(calc(100vw / 600),1px);--u:calc(100vw / 820)}}
+@media (max-width:559px),(orientation:portrait) and (max-width:1024px){:root{--n:min(calc(100vw / 600),1px);--u:calc(100vw / 820)}}
 @media (prefers-reduced-motion:reduce){*,::before,::after,::backdrop{transition:none!important;animation:none!important}}

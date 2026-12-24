@@ -28,9 +28,12 @@ export class RingMotion {
   private step: number; private target: number;
   private landed = 0; private direction = 0; private iris = 6.94;
   private move: Move | null = null; private queued: number | null = null;
+  readonly count: number;
+  /** Jump instead of moving, for visitors who ask for less movement. */
+  still: boolean;
 
-  constructor(readonly count: number, first: number, public still = false) {
-    this.step = Math.PI * 2 / count; this.active = first;
+  constructor(count: number, first: number, still = false) {
+    this.count = count; this.still = still; this.step = Math.PI * 2 / count; this.active = first;
     this.target = -first * this.step; this.offset = this.target - this.step;
     this.settle();
   }
