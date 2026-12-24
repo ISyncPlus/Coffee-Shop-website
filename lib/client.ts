@@ -16,9 +16,15 @@ export function useNow() {
 }
 
 let webgl: boolean | undefined;
-const hasWebGL = () => (webgl ??= Boolean(document.createElement('canvas').getContext('webgl2')));
+function hasWebGL() {
+  if (webgl === undefined) { const gl = document.createElement('canvas').getContext('webgl2'); webgl = Boolean(gl); gl?.getExtension('WEBGL_lose_context')?.loseContext(); }   // hand the test one straight back
+  return webgl;
+}
 /** True on the few devices that can't draw 3D. The page then lays itself out without the film and the ring. */
 export const useFlat = () => useSyncExternalStore(() => () => {}, () => !hasWebGL(), () => false);
+
+/** Canvas pixels per screen pixel: sharp on a phone or laptop, held back on very large screens, where it would cost a lot and show little. */
+export const sharpness = (w: number, h: number, most = 6e6) => Math.max(1, Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(most / (w * h))));
 
 let fonts: Promise<unknown> | undefined;
 /** Resolves once the brand fonts can be drawn onto canvases (bag labels and tags). */

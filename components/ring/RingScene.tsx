@@ -7,7 +7,7 @@ import { DecalGeometry } from 'three/addons/geometries/DecalGeometry.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { BAG_MODEL, CUP_MODEL } from '@/lib/assets';
-import { brandFonts } from '@/lib/client';
+import { brandFonts, sharpness } from '@/lib/client';
 import { FOV, RING, type Frame } from '@/lib/frame';
 import { lerp } from '@/lib/motion';
 import type { RingMotion } from '@/lib/ring-motion';
@@ -121,7 +121,14 @@ function Scene({ motion, frame, onReady }: SceneProps) {
     return () => { scene.environment = null; light.dispose(); maker.dispose(); room.dispose(); };
   }, [gl, scene]);
   useLayoutEffect(() => { camera.position.set(frame.cx, frame.cy + 40, frame.distance); camera.lookAt(frame.cx, frame.cy, 0); camera.updateProjectionMatrix(); motion.wake(); }, [camera, frame, size, motion]);
-  useEffect(() => onReady(now => advance(now / 1000)), [advance, onReady]);
+  // everything goes to the graphics card up front, hidden bags included, so nothing has to stop and load mid-turn
+  useEffect(() => {
+    let live = true;
+    scene.traverse(o => { if (o instanceof THREE.Mesh && o.material instanceof THREE.MeshStandardMaterial) for (const map of [o.material.map, o.material.normalMap, o.material.roughnessMap, o.material.aoMap]) if (map) gl.initTexture(map); });
+    const start = () => { if (live) onReady(now => advance(now / 1000)); live = false; }, limit = setTimeout(start, 3000);
+    if (gl.extensions.has('KHR_parallel_shader_compile')) gl.compileAsync(scene, camera).then(start, start); else { gl.compile(scene, camera); start(); }
+    return () => { live = false; clearTimeout(limit); };
+  }, [gl, scene, camera, advance, onReady]);
   useFrame(() => { ring.current.position.y = motion.lift; gl.toneMappingExposure = lerp(.62, 1, motion.warm); });
 
   return <>
@@ -133,5 +140,5 @@ function Scene({ motion, frame, onReady }: SceneProps) {
 
 type SceneProps = { motion: RingMotion; frame: Frame; /** Hands over a function that draws one frame. */ onReady: (draw: (now: number) => void) => void };
 export default function RingScene(props: SceneProps) {
-  return <Canvas frameloop="never" dpr={[1, 2]} camera={{ fov: FOV, near: 10, far: 20000, position: [0, 0, 1700] }}><Suspense fallback={null}><Scene {...props}/></Suspense></Canvas>;
+  return <Canvas frameloop="never" dpr={sharpness(props.frame.w, props.frame.h)} camera={{ fov: FOV, near: 10, far: 20000, position: [0, 0, 1700] }}><Suspense fallback={null}><Scene {...props}/></Suspense></Canvas>;
 }

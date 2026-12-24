@@ -2,22 +2,38 @@
    0.00 to 0.25  an amber drop comes into focus, the pour scene seen through it, on a flat dark screen
    0.42 to 1.18  a thin stream falls in from the top edge and spirals inward, thickening into a tight ring
    0.95 to 1.40  the thin outer start of the stream lets go and breaks into drops
-   1.16 to 2.05  the ring bursts outward; the page shows inside it and the dark screen fades away */
+   1.16 to 2.05  the ring bursts outward; the page shows inside it and the dark screen fades away
+   If the page isn't ready yet, it holds at 0.42, on the drop, and it rains until it is. */
+import { Rain } from './rain.ts';
+import { sharpness } from './client.ts';
 import { TAU, along, clamp, lerp, seeded, seg, smooth, type Knots } from './motion.ts';
 
-const LENGTH = 2.05, BURST = 1.16;
+const LENGTH = 2.05, BURST = 1.16, HOLD = .42;
 // ring radius while it bursts, as a share of the half-diagonal
 const RADIUS: Knots = [[1.16, .157], [1.24, .383], [1.32, .436], [1.40, .523], [1.48, .575], [1.56, .784], [1.64, .871], [1.80, 1.08], [2.05, 1.40]];
 const TURN = -Math.PI / 2 - .7, END = Math.PI * 3.05 + .4;
 
 type Sample = [x: number, y: number, width: number, nx: number, ny: number];
 
-export function playSplash(canvas: HTMLCanvasElement, pour: string, on: { burst: () => void; done: () => void }) {
+export type Wait = { /** Seconds spent holding so far. */ held: number; /** Drops the umbrella has stopped. */ blocked: number };
+type Cues = {
+  /** The drop is already on screen, so there's no need to bring it into focus. */
+  begun: boolean;
+  /** Asked every frame while holding: how far along the page is (0 to 1), and whether it can open. */
+  ready: (wait: Wait) => { progress: number; open: boolean };
+  release: () => void; burst: () => void; done: () => void;
+};
+
+export function playSplash(canvas: HTMLCanvasElement, pour: string, on: Cues) {
   const g = canvas.getContext('2d')!, scene = new Image(); scene.src = pour;
-  const random = seeded(7);
+  const random = seeded(7), rain = new Rain();
   const tailDrops = Array.from({ length: 12 }, () => ({ u: random() * 1.4, v: .3 + random() * .7, size: .05 + random() * .08, jitter: random() - .5 }));
   const ringDrops = Array.from({ length: 34 }, () => ({ angle: random() * TAU, v: .25 + random() * .6, size: .06 + random() * .12, delay: random() * .25 }));
-  let raf = 0, start = 0, burst = false;
+  let raf = 0, last = 0, t = on.begun ? .25 : 0, held = 0, released = false, grown = 0, burst = false;
+  const listening = new AbortController(), listen = (type: 'pointermove' | 'pointerdown' | 'pointerup' | 'pointerleave' | 'pointercancel', fn: (event: PointerEvent) => void) => canvas.addEventListener(type, fn, { signal: listening.signal });
+  const hold = (event: PointerEvent) => rain.hold(event.clientX, event.clientY);
+  listen('pointermove', hold); listen('pointerdown', event => { hold(event); if (!released) rain.shower(event.clientX, window.innerWidth); });
+  listen('pointerup', event => { if (event.pointerType !== 'mouse') rain.letGo(); }); listen('pointerleave', () => rain.letGo()); listen('pointercancel', () => rain.letGo());
 
   // the spiral starts beyond the top edge and falls to a ring around the drop: thin outside, thick on the inner turn
   const spiralRadius = (u: number, drop: number) => drop * (1.45 + 3.4 * Math.exp(-u / 1.5));
@@ -48,12 +64,17 @@ export function playSplash(canvas: HTMLCanvasElement, pour: string, on: { burst:
   }
 
   function frame(now: number) {
-    if (!start) { start = now; canvas.style.background = 'transparent'; canvas.style.animation = 'none'; }
-    const t = (now - start) / 1000, dpr = Math.min(window.devicePixelRatio || 1, 2), W = window.innerWidth, H = window.innerHeight;
+    const dt = last ? Math.min(.1, (now - last) / 1000) : 0; last = now;
+    const page = released ? { progress: 1, open: true } : on.ready({ held, blocked: rain.blocked });
+    if (released || t + dt < HOLD) t += dt; else if (page.open) { released = true; t += dt; on.release(); } else { t = HOLD; held += dt; }
+    const W = window.innerWidth, H = window.innerHeight, dpr = sharpness(W, H);
     if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     const cx = W / 2, cy = H / 2, diag = Math.hypot(W, H) / 2, short = Math.min(W, H);
     const drop = Math.min(Math.max(W * .06, short * .09), short * .11);
+    grown = held || grown ? grown + (page.progress - grown) * (1 - Math.exp(-dt * (released ? 16 : 5))) : page.progress;
+    const pool = { x: cx, y: cy, r: drop * lerp(.5, 1, smooth(clamp(grown))) };                 // it fills as the page loads
+    if (t < BURST) rain.step(dt, W, H, pool, !released && t > .12);
     const R = t < BURST ? 1.5 * drop : Math.max(1.5 * drop, along(RADIUS, t) * diag);
     const ringWidth = t < BURST ? 0 : lerp(.5 * drop, diag * lerp(.12, .19, seg(t, 1.24, 1.9)), seg(t, BURST, 1.24));
     const carried = R / (1.5 * drop);                               // the spiral goes out with the ring
@@ -72,17 +93,18 @@ export function playSplash(canvas: HTMLCanvasElement, pour: string, on: { burst:
     const dropOpacity = smooth(seg(t, 0, .25)) * (1 - smooth(seg(t, 1.16, 1.26)));
     if (dropOpacity > 0) {
       g.save(); g.globalAlpha = dropOpacity; g.filter = t < .25 ? `blur(${(1 - t / .25) * 10}px)` : 'none';
-      g.beginPath(); g.arc(cx, cy, drop, 0, TAU); g.clip();
+      rain.outline(g, pool, seg(t, HOLD, .62)); g.clip();
       g.fillStyle = '#D98A3E'; g.fillRect(cx - drop, cy - drop, drop * 2, drop * 2);
       if (scene.complete && scene.naturalWidth) {
-        const s = drop * 2.5 / scene.naturalHeight, w = scene.naturalWidth * s, h = scene.naturalHeight * s;
+        const s = pool.r * 2.5 / scene.naturalHeight, w = scene.naturalWidth * s, h = scene.naturalHeight * s;
         g.globalAlpha = dropOpacity * .7; g.drawImage(scene, cx - w * .25, cy - h * .5, w, h); g.globalAlpha = dropOpacity;
       }
-      const shade = g.createRadialGradient(cx - drop * .3, cy - drop * .35, drop * .1, cx, cy, drop);
+      const shade = g.createRadialGradient(cx - pool.r * .3, cy - pool.r * .35, pool.r * .1, cx, cy, pool.r);
       shade.addColorStop(0, 'rgba(255,205,140,.25)'); shade.addColorStop(.75, 'rgba(214,138,62,.35)'); shade.addColorStop(1, 'rgba(150,80,30,.75)');
       g.fillStyle = shade; g.fillRect(cx - drop, cy - drop, drop * 2, drop * 2); g.restore();
       g.save(); g.globalAlpha = dropOpacity * .8; g.strokeStyle = 'rgba(255,226,180,.7)'; g.lineWidth = Math.max(1, drop * .04);
-      g.beginPath(); g.arc(cx, cy, drop - g.lineWidth / 2, Math.PI * .95, Math.PI * 1.6); g.stroke(); g.restore();
+      g.beginPath(); g.arc(cx, cy, pool.r - g.lineWidth / 2, Math.PI * .95, Math.PI * 1.6); g.stroke(); g.restore();
+      rain.draw(g, W);
     }
 
     const begin = -1.2, head = t < .42 ? begin : t < .52 ? lerp(begin, 0, seg(t, .42, .52)) : END * seg(t, .52, 1.18) ** 1.1;
@@ -124,5 +146,5 @@ export function playSplash(canvas: HTMLCanvasElement, pour: string, on: { burst:
     if (t < LENGTH) raf = requestAnimationFrame(frame); else on.done();
   }
   raf = requestAnimationFrame(frame);
-  return () => cancelAnimationFrame(raf);
+  return () => { cancelAnimationFrame(raf); listening.abort(); };
 }

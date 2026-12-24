@@ -44,12 +44,12 @@ export function BagRing() {
   const section = useRef<HTMLElement>(null), pager = useRef<HTMLDivElement>(null), labels = useRef<HTMLDivElement>(null), caption = useRef<HTMLDivElement>(null), button = useRef<HTMLButtonElement>(null), beans = useRef<HTMLDivElement>(null), stand = useRef<HTMLDivElement>(null);
   const draw = useRef<((now: number) => void) | null>(null), dragFrom = useRef<number | null>(null);
   const [motion] = useState(() => new RingMotion(COUNT, FIRST));
-  const [active, setActive] = useState(FIRST), [frame, setFrame] = useState<Frame | null>(null), [open, setOpen] = useState(false), [failed, setFailed] = useState(false), [thanked, setThanked] = useState(0);
+  const [active, setActive] = useState(FIRST), [frame, setFrame] = useState<Frame | null>(null), [opened, setOpened] = useState(false), [failed, setFailed] = useState(false), [thanked, setThanked] = useState(0);
   const coffee = shop.coffees[active], plain = flat || failed;
 
   useEffect(() => {
     if (flat) return;
-    const el = section.current!; let raf = 0, last = 0, running = false, size: Frame | null = null, warmedUp = false;
+    const el = section.current!; let raf = 0, last = 0, running = false, size: Frame | null = null, warmedUp = false, was = '';
     motion.still = prefersStill(); motion.onActive = setActive;
     const reveal = (target: HTMLElement | null, opacity: number) => { if (target) { target.style.opacity = String(opacity); target.style.visibility = opacity < .03 ? 'hidden' : ''; } };
     const paint = () => {
@@ -62,26 +62,26 @@ export function BagRing() {
     const tick = (time: number) => {
       raf = 0; const moving = motion.tick(time, clamp((time - last) / 1000, 0, .2)); last = time; paint();
       const { ringLive } = stage.reading;
-      if (draw.current && (ringLive || !warmedUp)) { draw.current(time); warmedUp = true; }   // drawn once early, so scrolling in never stutters
+      if (draw.current && (ringLive || !warmedUp)) { draw.current(time); if (!warmedUp) { warmedUp = true; stage.built('ring'); } }   // drawn once early, so scrolling in never stutters
       running = moving || (ringLive && !motion.still && !!draw.current); if (running) raf = requestAnimationFrame(tick);
     };
     motion.wake = () => { if (raf) return; if (!running) last = performance.now(); raf = requestAnimationFrame(tick); };
-    const off = stage.subscribe(({ q, iris, ringLive }) => {
-      const w = el.clientWidth, h = el.clientHeight;
+    const off = stage.subscribe(({ vw: w, vh: h, q, iris, ringLive }) => {
+      const now = [w, h, q, ringLive].join(); if (now === was) return; was = now;
       if (!size || size.w !== w || size.h !== h) { size = measureFrame(w, h); setFrame(size); }
       const [x, y] = frontBag(size);
       el.style.clipPath = q >= .995 || (motion.still && q > .5) ? 'none' : `circle(${irisRadius(iris, w, h).toFixed(1)}px at ${x.toFixed(1)}px ${y.toFixed(1)}px)`;
       motion.scroll(q, iris); if (ringLive) motion.wake();
     });
     paint(); stage.update();
-    const offOpen = stage.opened.on(() => setOpen(true));   // the 3D is built after the splash, to keep that smooth
+    const offEnter = stage.entered.on(() => setOpened(true));
     const keys = (event: KeyboardEvent) => {
       const { q, cupTop, vh } = stage.reading;
       if (q < .995 || cupTop < vh * .5 || event.metaKey || event.ctrlKey || event.altKey || document.querySelector('dialog[open]') || (event.target instanceof HTMLElement && /^(INPUT|SELECT|TEXTAREA)$/.test(event.target.tagName))) return;
       if (event.key === 'ArrowRight') motion.turn(1, performance.now()); if (event.key === 'ArrowLeft') motion.turn(-1, performance.now());
     };
     window.addEventListener('keydown', keys);
-    return () => { off(); offOpen(); window.removeEventListener('keydown', keys); cancelAnimationFrame(raf); motion.wake = () => {}; };
+    return () => { off(); offEnter(); window.removeEventListener('keydown', keys); cancelAnimationFrame(raf); motion.wake = () => {}; };
   }, [stage, motion, flat]);
 
   const onReady = useCallback((fn: (now: number) => void) => { draw.current = fn; motion.wake(); }, [motion]);
@@ -104,9 +104,9 @@ export function BagRing() {
         <i style={{ background: c.bag }}/><div><b>{c.name}, {c.country}</b>{c.notes.replace(' / ', ', ')}. {shop.bagSize}, {money(c.price)}</div><AddButton id={bagId(c.name)} tone="light"/>
       </li>)}</ul> : <>
         <div ref={stand} className={styles.stand} role="img" aria-label="Six bags of coffee on a ring. Drag, or use the dots, to turn it." onPointerDown={down} onPointerUp={up} onPointerCancel={letGo}>
-          {open && frame && <SceneBoundary onFail={() => setFailed(true)}><RingScene motion={motion} frame={frame} onReady={onReady}/></SceneBoundary>}
+          {frame && <SceneBoundary onFail={() => { stage.built('ring'); setFailed(true); }}><RingScene motion={motion} frame={frame} onReady={onReady}/></SceneBoundary>}
         </div>
-        <div ref={beans} className={styles.beans} aria-hidden="true">{frame && BEANS.map(({ x, y, w, cut, blur }, i) => {
+        <div ref={beans} className={styles.beans} aria-hidden="true">{frame && opened && BEANS.map(({ x, y, w, cut, blur }, i) => {
           const s = w / cut[2] * frame.unit; if (frame.small && i === 2) return null;
           return <i key={i} style={{ left: frame.ox + x * frame.unit, top: frame.oy + y * frame.unit, width: cut[2] * s, height: cut[3] * s, backgroundImage: `url("${POUR_LARGE}")`, backgroundSize: `${POUR_SIZE[0] * s}px ${POUR_SIZE[1] * s}px`, backgroundPosition: `${-cut[0] * s}px ${-cut[1] * s}px`, filter: blur ? `blur(${blur * frame.unit}px)` : undefined }}/>;
         })}</div>

@@ -1,13 +1,13 @@
 'use client';
 import dynamic from 'next/dynamic';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { FILM, FILM_STILL } from '@/lib/assets';
-import { prefersStill, useFlat, useNow } from '@/lib/client';
+import { prefersStill, sharpness, useFlat, useNow } from '@/lib/client';
 import { createFilm, type Film } from '@/lib/film';
+import { filmFrames } from '@/lib/film-frames';
 import { navUnit } from '@/lib/frame';
 import { clockTime, shopStatus } from '@/lib/hours';
-import { seg } from '@/lib/motion';
-import { diveAt, headlineAt, navAt, outlineAt } from '@/lib/reel';
+import { diveAt, headlineAt, headlineDrift, navAt, outlineAt, outlineScale } from '@/lib/reel';
 import { shop } from '@/lib/shop';
 import { SceneBoundary } from '@/components/shared/SceneBoundary';
 import { useStage } from '@/components/shared/StageProvider';
@@ -27,7 +27,7 @@ function Spec() {
 export function FilmHero() {
   const stage = useStage(), flat = useFlat();
   const box = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), stream = useRef<HTMLCanvasElement>(null), headline = useRef<HTMLDivElement>(null), outline = useRef<HTMLDivElement>(null);
-  const film = useRef<Film>(null), [ready, setReady] = useState(false);
+  const film = useRef<Film>(null);
   const shift = useCallback(() => film.current?.shift ?? 0, []);
 
   useEffect(() => {
@@ -36,20 +36,21 @@ export function FilmHero() {
       film.current?.pour();
       if (!prefersStill()) headline.current!.querySelectorAll('[data-rise]').forEach((line, i) => line.animate([{ opacity: 0, translate: '0 18px' }, { opacity: 1, translate: '0 0' }], { duration: 1000, delay: 220 + 120 * i, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' }));
     };
-    const made = flat ? null : createFilm(canvas.current!, stream.current!, { film: FILM, still: FILM_STILL, reduced: prefersStill() });
-    film.current = made; let w = 0, h = 0;
-    const off = made ? stage.subscribe(({ reel, q, iris }) => {
-      if (el.clientWidth !== w || el.clientHeight !== h) { w = el.clientWidth; h = el.clientHeight; made.size(w, h, 150 * navUnit(w, h)); }
+    const made = flat ? null : createFilm(canvas.current!, stream.current!, prefersStill() ? null : filmFrames(FILM), FILM_STILL);
+    film.current = made; let w = 0, h = 0, was = '';
+    const off = made ? stage.subscribe(({ vw, vh, reel, q, iris }) => {
+      const now = [vw, vh, reel, iris].join(); if (now === was) return; was = now;   // past the film, there's nothing to do
+      if (vw !== w || vh !== h) { w = vw; h = vh; made.size(w, h, 150 * navUnit(w, h), sharpness(w, h, 4e6)); }
       made.scrub(reel, q > 0);
       const dive = diveAt(iris), view = canvas.current!.style, title = headline.current!.style, word = outline.current!.style;   // down through the surface: closer and darker
       view.transform = dive ? `scale(${1 + .22 * dive})` : ''; view.filter = dive ? `brightness(${1 - .38 * dive}) saturate(${1 + .25 * dive})` : '';
-      title.opacity = String(headlineAt(reel)); title.visibility = reel > 4.9 ? 'hidden' : '';
-      word.opacity = String(outlineAt(reel)); word.transform = `scale(${1 + .07 * seg(reel, 4.57, 5.38)})`;
+      title.opacity = String(headlineAt(reel)); title.transform = `translate3d(0,calc(${(-90 * headlineDrift(reel)).toFixed(2)} * var(--u)),0)`; title.visibility = reel > 4.46 ? 'hidden' : '';
+      word.opacity = String(outlineAt(reel)); word.transform = `scale(${outlineScale(reel)})`;
       if (q === 0) stage.setNav(navAt(reel));
     }) : () => {};
     if (made) stage.update();
-    const offEnter = stage.entered.on(arrive), offOpen = stage.opened.on(() => setReady(true));
-    return () => { off(); offEnter(); offOpen(); made?.stop(); film.current = null; };
+    const offEnter = stage.entered.on(arrive);
+    return () => { off(); offEnter(); made?.stop(); film.current = null; };
   }, [stage, flat]);
 
   return <>
@@ -62,7 +63,7 @@ export function FilmHero() {
           <h1><span className="sr">{shop.name} Coffee, {shop.area}, {shop.city}. </span>{shop.headline.map(line => <span key={line} className={styles.line} data-rise>{line}</span>)}</h1>
           <div data-rise><Spec/></div>
         </div>
-        {ready && !flat && <SceneBoundary><FlyingTags shift={shift}/></SceneBoundary>}
+        {!flat && <SceneBoundary onFail={() => stage.built('tags')}><FlyingTags shift={shift}/></SceneBoundary>}
       </div>
     </section>
   </>;

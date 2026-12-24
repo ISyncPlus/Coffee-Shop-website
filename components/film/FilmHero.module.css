@@ -1,17 +1,15 @@
-/* --u scales this section's text from the brief's 1440 px wide frame */
-.film{--u:min(calc(100vw / 1440),calc(100vh / 668));position:relative;height:500vh}
+.film{position:relative;height:500vh}
 .stage{position:sticky;top:0;height:100vh;overflow:hidden;background:var(--linen)}
 .canvas{position:absolute;inset:0;width:100%;height:100%}
 /* the falling stream again, above the nav, so it passes in front of it */
 .stream{position:fixed;left:0;top:0;z-index:21;pointer-events:none}
-.headline{position:absolute;left:calc(50% + 245 * var(--u));top:calc(50% - 176 * var(--u));color:var(--head);will-change:opacity}
+.headline{position:absolute;left:calc(50% + 245 * var(--u));top:calc(50% - 176 * var(--u));color:var(--head);will-change:opacity,transform}
 .headline h1{font-family:var(--display);font-weight:800;font-size:calc(95 * var(--u));line-height:.885;letter-spacing:-.002em}
 .line{display:block}
 .spec{margin-top:calc(31 * var(--u));margin-left:calc(2 * var(--u));font-size:calc(30.5 * var(--u));font-weight:500;letter-spacing:.04em;word-spacing:.28em;white-space:nowrap}
 .outline{position:absolute;left:3.1%;top:36.7%;font-weight:500;font-size:calc(236 * var(--u));line-height:.75;letter-spacing:.005em;color:transparent;-webkit-text-stroke:calc(1.3 * var(--u)) rgba(139,94,60,.72);transform-origin:30% 50%;opacity:0;will-change:transform,opacity;white-space:nowrap}
 
 @media (max-width:819px),(orientation:portrait) and (max-width:1024px){
-  .film{--u:calc(100vw / 820)}
   .headline{left:6%;top:max(112px,13vh,calc(152 * var(--n)))}
   .headline h1{font-size:calc(118 * var(--u))}
   .spec{font-size:max(12px,calc(34 * var(--u)))}

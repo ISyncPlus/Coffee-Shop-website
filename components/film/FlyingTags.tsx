@@ -2,7 +2,7 @@
 import { Canvas, useThree } from '@react-three/fiber';
 import { Suspense, use, useEffect, useMemo } from 'react';
 import * as THREE from 'three';
-import { brandFonts } from '@/lib/client';
+import { brandFonts, sharpness } from '@/lib/client';
 import { easeOut, lerp, seg } from '@/lib/motion';
 import { tagsAt } from '@/lib/reel';
 import { shop } from '@/lib/shop';
@@ -47,7 +47,7 @@ function Bars({ shift }: { shift: () => number }) {
     mesh.frustumCulled = false;
     return { bar, mesh, map };
   }), []);
-  useEffect(() => { meshes.forEach(m => gl.initTexture(m.map)); gl.compile(scene, camera); }, [gl, scene, camera, meshes]);   // ready before they're needed
+  useEffect(() => { meshes.forEach(m => gl.initTexture(m.map)); gl.compile(scene, camera); stage.built('tags'); }, [stage, gl, scene, camera, meshes]);   // ready before they're needed
   useEffect(() => () => meshes.forEach(({ mesh, map }) => { mesh.geometry.dispose(); mesh.material.dispose(); map.dispose(); }), [meshes]);
 
   useEffect(() => {
@@ -83,7 +83,7 @@ function Bars({ shift }: { shift: () => number }) {
 }
 
 export default function FlyingTags({ shift }: { shift: () => number }) {
-  return <Canvas aria-hidden="true" frameloop="never" dpr={[1, 2]} camera={{ fov: 34, near: 1, far: 20000, position: [0, 0, 0], rotation: [0, 0, 0] }} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+  return <Canvas aria-hidden="true" frameloop="never" dpr={sharpness(window.innerWidth, window.innerHeight, 4e6)} camera={{ fov: 34, near: 1, far: 20000, position: [0, 0, 0], rotation: [0, 0, 0] }} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
     <Suspense fallback={null}><Bars shift={shift}/></Suspense>
   </Canvas>;
 }

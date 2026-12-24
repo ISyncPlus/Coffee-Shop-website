@@ -11,6 +11,7 @@
   --cream:#F2E6D6;--crema:#E3A764;
   --display:"Fraunces",serif;--text:"Manrope",system-ui,sans-serif;--tag:"Anton",sans-serif;
   --n:min(calc(100vw / 1440),1.25px);        /* the nav's unit */
+  --u:min(calc(100vw / 1440),calc(100vh / 668)); /* the opening's unit: px per px of the brief's 1440 wide frame */
   --pad:max(20px,calc(100vw * 58 / 1440));   /* page margins, in line with the nav */
 }
 *{box-sizing:border-box;margin:0;padding:0}
@@ -33,5 +34,5 @@ h2{font-family:var(--display);font-weight:800;text-transform:uppercase;font-size
 .btn.line{background:none;color:var(--mocha)}
 .btn:hover{box-shadow:0 0 0 5px rgba(201,162,126,.32)}
 
-@media (max-width:819px),(orientation:portrait) and (max-width:1024px){:root{--n:min(calc(100vw / 600),1px)}}
+@media (max-width:819px),(orientation:portrait) and (max-width:1024px){:root{--n:min(calc(100vw / 600),1px);--u:calc(100vw / 820)}}
 @media (prefers-reduced-motion:reduce){*,::before,::after,::backdrop{transition:none!important;animation:none!important}}
