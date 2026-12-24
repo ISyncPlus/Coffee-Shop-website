@@ -1,0 +1,28 @@
+.pad{position:fixed;inset:0 0 0 auto;width:min(470px,100vw);height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--linen);color:var(--head);overflow:hidden}
+.pad[open]{animation:arrive .42s cubic-bezier(.22,1,.36,1)}
+.pad::backdrop{background:rgba(31,19,12,.56);animation:dim .3s}
+@keyframes arrive{from{transform:translateX(60px);opacity:0}}
+@keyframes dim{from{opacity:0}}
+.sheet{height:100%;overflow-y:auto;overscroll-behavior:contain;padding:26px 28px 34px}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+.top h2{font-size:38px}
+.close{width:44px;height:44px;margin-right:-10px;display:grid;place-items:center;border-radius:50%}
+.close:hover{background:rgba(47,34,25,.08)}
+.close svg{width:26px;height:26px}
+.empty p{font-size:18px;line-height:1.55;font-weight:500}
+.lines li{display:grid;grid-template-columns:auto 1fr auto;gap:4px 16px;align-items:center;padding:14px 0;border-top:1px solid rgba(47,34,25,.16)}
+.lines b{font-size:18px;line-height:1.3;font-weight:700}
+.quantity{display:flex;align-items:center;gap:4px;font-weight:700}
+.quantity span{min-width:22px;text-align:center}
+.quantity button{width:32px;height:32px;border:1.5px solid var(--mocha);border-radius:50%;color:var(--mocha);font-size:19px;line-height:1;display:grid;place-items:center}
+.quantity button:hover{background:var(--mocha);color:var(--linen)}
+.total{display:flex;justify-content:space-between;align-items:baseline;padding:16px 0 22px;border-top:2px solid var(--head);font-size:18px;font-weight:700}
+.total strong{font-size:26px;font-weight:800}
+.pad label{display:block;margin:16px 0 7px;font-size:16px;font-weight:700}
+.pad input,.pad select,.pad textarea{display:block;width:100%;min-height:48px;padding:11px 14px;border:1.5px solid rgba(47,34,25,.42);border-radius:8px;background:#FBF8F3;color:var(--ink);font:500 17px/1.45 var(--text)}
+.pad textarea{resize:vertical}
+.pad ::placeholder{color:#7b6a5c;opacity:1}
+.sheet form :global(.acts){margin-top:24px}
+.sheet :global(.acts .btn){flex:1 1 auto}
+.after{margin-top:16px;font-size:16px;line-height:1.5;font-weight:500}
+.after button{padding:2px 0;font-weight:700;text-decoration:underline;text-decoration-color:var(--caramel);text-decoration-thickness:1.5px;text-underline-offset:4px}

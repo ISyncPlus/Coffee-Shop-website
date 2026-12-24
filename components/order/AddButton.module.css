@@ -1,0 +1,7 @@
+.add{position:relative;flex:none;width:34px;height:34px;border-radius:50%;border:1.5px solid rgba(242,230,214,.6);font-size:15px;font-weight:700;line-height:1;transition:background .18s,color .18s,border-color .18s,transform .18s}
+.add[data-tone=light]{border-color:var(--mocha);color:var(--mocha)}
+.add::before,.add::after{content:"";position:absolute;left:50%;top:50%;width:13px;height:1.8px;margin:-.9px 0 0 -6.5px;background:currentColor;border-radius:1px}
+.add::after{transform:rotate(90deg)}
+.add:hover,.add[data-has]{background:var(--crema);border-color:var(--crema);color:var(--ink)}
+.add:active{transform:scale(.9)}
+.add[data-has]::before,.add[data-has]::after{display:none}

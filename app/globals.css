@@ -1,0 +1,37 @@
+/* Shared by the whole page: fonts, colours, resets and the few classes used everywhere.
+   Each component keeps the rest of its styles next to it, in a .module.css file. */
+@font-face{font-family:"Fraunces";src:url("/fonts/Fraunces-800.woff2") format("woff2");font-weight:800;font-display:swap}
+@font-face{font-family:"Manrope";src:url("/fonts/Manrope-Variable.woff2") format("woff2");font-weight:400 800;font-display:swap}
+/* Manrope has no naira sign, so this one was drawn from its own N */
+@font-face{font-family:"Manrope";src:url("/fonts/Manrope-Naira.woff2") format("woff2");font-weight:400 800;font-display:swap;unicode-range:U+20A6}
+@font-face{font-family:"Anton";src:url("/fonts/Anton-400.woff2") format("woff2");font-weight:400;font-display:swap}
+
+:root{
+  --linen:#F2ECE4;--linen-dim:#D9CEC1;--taupe:#C8B8A9;--caramel:#C9A27E;--mocha:#8B5E3C;--ink:#2F2219;--head:#3B2719;
+  --cream:#F2E6D6;--crema:#E3A764;
+  --display:"Fraunces",serif;--text:"Manrope",system-ui,sans-serif;--tag:"Anton",sans-serif;
+  --n:min(calc(100vw / 1440),1.25px);        /* the nav's unit */
+  --pad:max(20px,calc(100vw * 58 / 1440));   /* page margins, in line with the nav */
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--linen);color:var(--ink);font-family:var(--text);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+body{overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+ul,ol{list-style:none}
+:focus-visible{outline:2.5px solid var(--mocha);outline-offset:4px;border-radius:6px}
+[tabindex="-1"]:focus{outline:none}
+h2{font-family:var(--display);font-weight:800;text-transform:uppercase;font-size:clamp(46px,6.6vw,122px);line-height:.9;letter-spacing:-.004em}
+
+.wrap{max-width:1680px;margin-inline:auto;padding-inline:var(--pad)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:fixed;left:12px;top:12px;z-index:120;padding:12px 18px;border-radius:999px;background:var(--ink);color:var(--linen);font-weight:600;transform:translateY(-200%)}
+.skip:focus{transform:none}
+.price{font-size:17px;font-weight:600;white-space:nowrap}
+.acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.btn{display:inline-grid;place-items:center;min-height:52px;padding:0 28px;border:1.6px solid var(--mocha);border-radius:999px;background:var(--mocha);color:var(--linen);font-size:18px;font-weight:600;text-align:center;transition:box-shadow .25s ease}
+.btn.line{background:none;color:var(--mocha)}
+.btn:hover{box-shadow:0 0 0 5px rgba(201,162,126,.32)}
+
+@media (max-width:819px),(orientation:portrait) and (max-width:1024px){:root{--n:min(calc(100vw / 600),1px)}}
+@media (prefers-reduced-motion:reduce){*,::before,::after,::backdrop{transition:none!important;animation:none!important}}
