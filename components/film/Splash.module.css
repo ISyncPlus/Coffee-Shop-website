@@ -1,0 +1,3 @@
+/* if the script never starts, the dark screen lifts by itself */
+.splash{position:fixed;inset:0;width:100%;height:100%;z-index:100;background:#1C130E;pointer-events:none;animation:lift .4s 9s forwards}
+@keyframes lift{to{opacity:0;visibility:hidden}}

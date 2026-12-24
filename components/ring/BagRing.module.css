@@ -1,0 +1,43 @@
+/* Pinned over the end of the film and shown through a circle. The last 140vh hold it in place
+   while it lands, then while the menu rises over it. Measurements are the brief's mockup px (--r). */
+.wrap{position:relative;height:340vh;margin-top:-200vh;z-index:2;pointer-events:none}
+.anchor{position:absolute;left:0;top:100vh;width:1px;height:1px}
+.ring{--r:min(calc(100vw / 1440),calc(100vh / 728));--ox:0px;--oy:0px;position:sticky;top:0;height:100vh;overflow:hidden;background:var(--linen-dim);pointer-events:auto;clip-path:circle(0px at 50% 50%)}
+.stand{position:absolute;inset:0;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+.stand[data-dragging]{cursor:grabbing}
+.stand *{touch-action:pan-y!important}
+
+.beans i{position:absolute;background-repeat:no-repeat;mix-blend-mode:multiply;-webkit-mask:radial-gradient(closest-side,#000 70%,transparent);mask:radial-gradient(closest-side,#000 70%,transparent)}
+.beans,.labels{position:absolute;inset:0;pointer-events:none}
+.arc{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.arc text{font-family:var(--text);font-weight:700;fill:var(--ink)}
+
+.pager{position:absolute;left:calc(38 * var(--r) - 6px);top:calc(var(--oy) + 342 * var(--r));transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:calc(4 * var(--r));opacity:0}
+.pager button{width:calc(24 * var(--r));height:calc(24 * var(--r));min-width:24px;min-height:24px;display:grid;place-items:center}
+.pager i{display:block;width:calc(10 * var(--r));height:calc(10 * var(--r));border:1.5px solid var(--ink);border-radius:50%}
+.pager button:hover i{background:var(--taupe)}
+.pager [aria-pressed=true] i{width:calc(22 * var(--r));height:calc(22 * var(--r));background:none;border-color:var(--mocha);box-shadow:inset 0 0 0 calc(4 * var(--r)) var(--linen),inset 0 0 0 calc(11 * var(--r)) var(--mocha)}
+
+.button{position:absolute;left:calc(1113 * var(--r) + var(--ox));top:calc(637 * var(--r) + var(--oy));width:calc(277 * var(--r));height:calc(61 * var(--r));border-radius:999px;border:calc(1.6 * var(--r)) solid var(--mocha);display:grid;place-items:center;font-size:calc(25 * var(--r));font-weight:600;overflow:hidden;opacity:0;isolation:isolate;transition:box-shadow .25s ease}
+.button::before{content:"";position:absolute;inset:0;background:var(--mocha);opacity:var(--fill,0);z-index:-1}
+.button span{color:color-mix(in srgb,var(--linen) calc(var(--fill,0) * 100%),var(--mocha));white-space:nowrap}
+.button:hover{box-shadow:0 0 0 calc(5 * var(--r)) rgba(201,162,126,.28)}
+.caption{position:absolute;left:calc(113 * var(--r) + var(--ox));top:calc(632 * var(--r) + var(--oy));width:calc(420 * var(--r));font-size:max(13px,calc(17 * var(--r)));line-height:1.42;font-weight:500;opacity:0;pointer-events:none}
+.caption strong{display:block;font-size:calc(25 * var(--r));line-height:1.25;font-weight:700}
+.caption span{display:block}
+
+.ring[data-small] .pager{left:50%;top:calc(var(--oy) + 690 * var(--r));transform:translateX(-50%);flex-direction:row;gap:2px}
+.ring[data-small] .button{left:50%;top:calc(var(--oy) + 745 * var(--r));transform:translateX(-50%);width:max(200px,calc(300 * var(--r)));height:max(48px,calc(70 * var(--r)));font-size:max(16px,calc(27 * var(--r)))}
+.ring[data-small] .caption{left:0;width:100%;padding:0 20px;top:calc(var(--oy) + 745 * var(--r) + max(48px,70 * var(--r)) + 16px);text-align:center;font-size:clamp(13.5px,calc(20 * var(--r)),17px)}
+.ring[data-small] .caption strong{font-size:clamp(17px,calc(27 * var(--r)),24px)}
+
+/* the same six bags as a plain list, for devices that can't draw them */
+.shelf{position:absolute;inset:clamp(120px,18vh,170px) var(--pad) 24px;display:grid;grid-template-columns:repeat(3,1fr);gap:18px 32px;align-content:center}
+.shelf li{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;font-size:15.5px;line-height:1.4;font-weight:500}
+.shelf i{width:46px;height:62px;border-radius:5px 5px 3px 3px}
+.shelf b{display:block;font-size:19px;font-weight:700}
+.wrap[data-flat]{height:auto;margin:0;pointer-events:auto}
+.wrap[data-flat] .anchor{top:0}
+.wrap[data-flat] .ring{position:relative;height:auto;background:var(--linen);clip-path:none}
+.wrap[data-flat] .shelf{position:static;padding:40px var(--pad) 90px}
+@media (max-width:819px){.shelf{grid-template-columns:1fr;gap:12px}}
