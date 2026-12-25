@@ -47,5 +47,6 @@ test('pickup times', () => {
 test('the shop’s own details are complete', () => {
   assert.equal(shop.coffees.length, 6); assert.equal(shop.tags.length, 4); assert.equal(shop.logo.length, 2); assert.match(shop.whatsapp, /^\d{8,15}$/);
   assert.equal(catalogue.size, shop.espresso.length + shop.lists.flatMap(l => l.items).length + shop.coffees.length, 'two things on the menu have the same name');
+  assert.ok(shop.website === '' || /^https:\/\/[^/\s]+$/.test(shop.website), 'website should look like https://firstrain.ng, with nothing after it');
   for (const d of Object.keys(shop.hours) as Day[]) { const h = openOn(shop, d); assert.ok(!h || h[0] < h[1], `${d} closes before it opens`); }
 });

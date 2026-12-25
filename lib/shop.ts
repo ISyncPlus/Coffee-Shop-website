@@ -21,6 +21,10 @@ export const shop = {
   loader: { title: ['First,', 'rain.'], hints: ['Hold on to your umbrella.', 'Nice umbrella.', 'Nearly pouring.'] },   // only seen on slow connections
   tags: ['ROASTED ON TUESDAYS', 'GROWN IN AFRICA', 'TIGER NUT MILK', 'NO SYRUPS'],   // the four bars that fly out of the crema
 
+  /* ---- Links to the site: what shows in WhatsApp, LinkedIn, X and Google ---- */
+  website: '',                             // PLACEHOLDER: your live address, like 'https://firstrain.ng'. On Vercel you can leave it empty
+  summary: 'African coffee roasted every Tuesday, espresso, slow brews and a small kitchen.',
+
   /* ---- Where you are ---- */
   area: 'Ikoyi',
   city: 'Lagos',

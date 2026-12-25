@@ -21,7 +21,7 @@ thread.onmessage = ({ data: message }) => {
       const { width, height } = message, canvas = new OffscreenCanvas(width, height), g = canvas.getContext('2d', { alpha: false })!;
       decoder = new VideoDecoder({
         output: frame => {
-          const show = frame.timestamp / 1000; g.drawImage(frame, 0, 0, width, height); frame.close(); saving++;
+          const show = Math.round(frame.timestamp / 1000); g.drawImage(frame, 0, 0, width, height); frame.close(); saving++;
           canvas.convertToBlob({ type: 'image/jpeg', quality: .9 }).then(blob => { saving--; thread.postMessage({ show, blob }); feed(); }, fail);
         }, error: fail,
       });

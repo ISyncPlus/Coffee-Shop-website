@@ -37,11 +37,11 @@ export class Rain {
       const from = d.y; d.vy += GRAVITY * dt; d.y += d.vy * dt;
       const roof = u.open > .5 ? lid(d.x) : Infinity;
       if (roof < Infinity && from < base && d.y >= roof) { this.blocked++; this.burst(d.x, roof, d.r, 4, 190); return false; }
-      if (Math.hypot(d.x - pool.x, d.y - pool.y) < pool.r * .96) { this.ripple(.30 + d.r * .05); this.burst(d.x, pool.y - Math.sqrt(Math.max(0, pool.r ** 2 - (d.x - pool.x) ** 2)), d.r, 2, 150); return false; }
+      if (Math.hypot(d.x - pool.x, d.y - pool.y) < pool.r * .96) { this.ripple(.2 + d.r * .035); this.burst(d.x, pool.y - Math.sqrt(Math.max(0, pool.r ** 2 - (d.x - pool.x) ** 2)), d.r, 2, 150); return false; }
       return d.y < h + 30;
     });
     this.spray = this.spray.filter(s => { s.life -= dt; s.vy += GRAVITY * .8 * dt; s.x += s.vx * dt; s.y += s.vy * dt; return s.life > 0; });
-    this.waves.forEach(w => { w.speed += (-w.size * (150 + w.n * 60) - w.speed * 4.2) * dt; w.size = clamp(w.size + w.speed * dt, -.09, .09); });
+    this.waves.forEach(w => { w.speed += (-w.size * (150 + w.n * 60) - w.speed * 4.2) * dt; w.size = clamp(w.size + w.speed * dt, -.055, .055); });
   }
   private span = (w: number) => clamp(w * .052, 44, 84);
 

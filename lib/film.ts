@@ -1,5 +1,6 @@
 /* Draws the film where the scroll is. It is shot on flat green and keyed in WebGL over the linen stage, so the page
    colour shows through. Between two frames it draws a blend of both, so even the smallest scroll moves the picture.
+   (Not during the opening pour: that plays at the film's own speed, where a blend would look like a double image.)
    While the stream is falling, the top of the frame is also copied to a layer above the nav. */
 import type { FilmFrames } from './film-frames';
 import { clamp, easeInOut, lerp, seg, smooth } from './motion.ts';
@@ -15,9 +16,9 @@ type Picture = { texture: WebGLTexture; w: number; h: number };
 const VERTEX = 'attribute vec2 p;attribute vec2 uv;varying vec2 v;void main(){v=uv;gl_Position=vec4(p,0.,1.);}';
 // see-through where green rises above red and blue. Green that has spilled on to the edges is taken out, and the page
 // shows through by the same amount, so they stay soft instead of turning into dark lines
-const FRAGMENT = `precision mediump float;varying vec2 v;uniform sampler2D now,next;uniform float blend;void main(){
-  vec3 c=mix(texture2D(now,v).rgb,texture2D(next,v).rgb,blend);float m=max(c.r,c.b),a=1.-smoothstep(.10,.42,c.g-m);
-  float g=min(c.g,min(m*.96,(c.r+c.b)*.5+.05)),spill=min(1.,(c.g-g)*1.3);gl_FragColor=vec4(vec3(c.r,g,c.b)*a,a*(1.-spill));}`;
+const FRAGMENT = `precision mediump float;varying vec2 v;uniform sampler2D now,next;uniform float blend;
+vec4 key(vec3 c){float m=max(c.r,c.b),a=1.-smoothstep(.10,.42,c.g-m),g=min(c.g,min(m*.96,(c.r+c.b)*.5+.05)),spill=min(1.,(c.g-g)*1.3);return vec4(vec3(c.r,g,c.b)*a,a*(1.-spill));}
+void main(){gl_FragColor=mix(key(texture2D(now,v).rgb),key(texture2D(next,v).rgb),blend);}`;
 
 function createKeyer(canvas: HTMLCanvasElement, stream: HTMLCanvasElement) {
   const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false }), top = stream.getContext('2d');
@@ -63,7 +64,7 @@ export type Film = ReturnType<typeof createFilm>;
 export function createFilm(canvas: HTMLCanvasElement, stream: HTMLCanvasElement, frames: FilmFrames | null, stillUrl: string) {
   const keyer = createKeyer(canvas, stream); if (!keyer) return null;
   const onCard = new Map<number, Picture>(), decoding = new Set<number>();   // the frames used most recently stay on the graphics card
-  let still: Picture | null = null, stopped = false, small = false, raf = 0, intro = 0, introStarted = false, reel = REEL_START, diving = false, at = 0, heading = 1;
+  let still: Picture | null = null, stopped = false, small = false, raf = 0, intro = 0, introStarted = false, pouring = false, reel = REEL_START, diving = false, at = 0, heading = 1;
   let rest = 0, resting = 0, nudge = 0;   // once the scroll stops, the picture eases on to the nearest whole frame, so it is never left as a blend of two
   /** How far the vortex is from the middle of the stage, as a share of its width. The tags follow it. */
   let shift = 0;
@@ -103,7 +104,7 @@ export function createFilm(canvas: HTMLCanvasElement, stream: HTMLCanvasElement,
     if (!frames?.ready) { if (still) keyer!.paint(still, still, 0, place(still.w, still.h, 0), streamOpacity); return; }
     const x = clamp(second * FPS + nudge, 0, frames.total - 1), i = Math.floor(x + 1e-4); at = x;
     const now = get(nearest(i)), next = get(nearest(Math.min(frames.total - 1, i + 1))), shown = now ?? next ?? closest(x);
-    if (shown) keyer!.paint(now ?? shown, next ?? shown, now && next ? clamp(x - i) : 0, place(shown.w, shown.h, second), streamOpacity);
+    if (shown) keyer!.paint(now ?? shown, next ?? shown, now && next && !pouring ? clamp(x - i) : 0, place(shown.w, shown.h, second), streamOpacity);
     for (let ahead = 1; ahead <= AHEAD && decoding.size < AHEAD; ahead++) get(i + (heading > 0 ? 1 + ahead : -ahead));   // have the next few ready
   }
   function settle() {
@@ -134,8 +135,8 @@ export function createFilm(canvas: HTMLCanvasElement, stream: HTMLCanvasElement,
       const step = (now: number) => {
         if (stopped) return;
         if (!start && !frames.frames[Math.round(INTRO_END * FPS)] && performance.now() - asked < 4000) { raf = requestAnimationFrame(step); return; }
-        start ||= now; intro = Math.min(INTRO_END, (now - start) / 1000); draw();
-        if (intro < INTRO_END) raf = requestAnimationFrame(step);
+        start ||= now; intro = Math.min(INTRO_END, (now - start) / 1000); pouring = intro < INTRO_END; draw();
+        if (pouring) raf = requestAnimationFrame(step);
       };
       raf = requestAnimationFrame(step);
     },

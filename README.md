@@ -21,6 +21,7 @@ Everything you would change for a real shop is in one file, `lib/shop.ts`. Searc
 4. **`phone`**: as you want it shown, starting with the country code, like `+234 803 123 4567`. The Call buttons use it too.
 5. **`whatsapp`**: the number orders are sent to. Digits only, country code first, no plus sign and no first zero. So 0803 123 4567 becomes `2348031234567`.
 6. **`instagram`**: your handle, and the full link to your profile.
+7. **`website`**: your live address, like `https://firstrain.ng`, with nothing after it. Shared links use it to find their picture. On Vercel you can leave it empty.
 
 To check it, add something to an order, press the WhatsApp button and make sure the message goes to your number.
 
@@ -43,6 +44,14 @@ If the page needs longer than that, on a slow connection, it rains coffee until 
 
 You'll rarely see it on a fast connection. To watch it, open http://127.0.0.1:3000/?rain
 
+## The link preview
+
+When someone shares your link, apps show `app/opengraph-image.jpg` with the shop's name and its `summary` line from `lib/shop.ts`.
+
+- **To change the picture**, replace that file with another JPG of 1200 by 630 pixels, and describe it in `app/opengraph-image.alt.txt`. The shop's name is part of the picture, so a new name needs a new one.
+- **To check it**, put the site online first, then paste your link into https://www.linkedin.com/post-inspector/ or send it to yourself on WhatsApp.
+- **If an app shows an old picture**, it has saved a copy. Running the link through the page above refreshes LinkedIn's. For the others, add `?1` to the end of the link.
+
 ## Moving the film
 
 The film and pictures load from the links in the original design brief. Before a real launch it's safer to host them yourself:
@@ -54,6 +63,8 @@ The film and pictures load from the links in the original design brief. Before a
 If you have ffmpeg, this makes the film a good deal lighter, which is the best thing you can do for slow connections:
 
     ffmpeg -i pour.mp4 -an -vf scale=1600:-2 -c:v libx264 -crf 23 -preset slow -g 65 -bf 0 -movflags +faststart public/film/pour.mp4
+
+If you ever replace a font or a 3D model, give the new file a new name. Visitors' browsers keep the old ones for a week.
 
 ## Put it online
 

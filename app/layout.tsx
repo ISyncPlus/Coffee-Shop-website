@@ -5,9 +5,12 @@ import { BAG_MODEL, CUP_MODEL, FILM } from '@/lib/assets';
 import { shop } from '@/lib/shop';
 import './globals.css';
 
+const title = `${shop.name} Coffee, ${shop.area}, ${shop.city}`, vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL;
 export const metadata: Metadata = {
-  title: `${shop.name} Coffee, ${shop.area}, ${shop.city}`,
-  description: `A coffee shop in ${shop.area}, ${shop.city}. African coffee roasted every Tuesday, espresso, slow brews and a small kitchen. See the menu, opening hours and how to find us.`,
+  title, description: `A coffee shop in ${shop.area}, ${shop.city}. ${shop.summary} See the menu, opening hours and how to find us.`,
+  // the link preview. Its picture is app/opengraph-image.jpg, which Next.js adds by itself
+  metadataBase: new URL(shop.website || (vercel ? `https://${vercel}` : 'http://127.0.0.1:3000')),
+  openGraph: { type: 'website', url: '/', siteName: shop.name, locale: 'en_NG', title, description: shop.summary }, twitter: { card: 'summary_large_image' },
 };
 export const viewport: Viewport = { themeColor: '#F2ECE4' };
 
